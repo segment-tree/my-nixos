@@ -25,7 +25,7 @@
   systemd.targets.sleep.enable = false;
   systemd.targets.suspend.enable = false;
 
-  boot.kernelPackages= pkgs.linuxPackages_zen;
+  # boot.kernelPackages= pkgs.linuxPackages_zen;
   boot.kernelModules = [ "nct6683" ];
 
   /*
