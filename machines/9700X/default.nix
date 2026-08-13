@@ -5,7 +5,8 @@
     [ # Include the results of the hardware scan.
       ./hardware-configuration.nix
       # ../../system
-      ./longan-nano-usbip.nix # temp
+      # ./longan-nano-usbip.nix
+      ./oom-avoidance.nix
     ];
   #custom settings are here:
   mine.machine.name = "9700X";

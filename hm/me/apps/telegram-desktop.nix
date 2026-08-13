@@ -14,7 +14,7 @@
       # Dependencies that should only exist in the build environment
       nativeBuildInputs = [ pkgs.makeWrapper ];
     } ''
-      binNM=telegram-desktop
+      binNM=Telegram
       dskNM=org.telegram.desktop.desktop
       VHOME=telegram
       

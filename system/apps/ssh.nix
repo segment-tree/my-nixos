@@ -21,6 +21,7 @@
         # macbook macos
         "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJlV/nfsBt+H3KIqdNcgEZr7jBJW2qCAHdTvZF4UeiR3 mobile@localhost"
         # iphone
+        "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJ/PbaTxQOR3kdnJMLQvayn7BbDC4q/Tc+5jwnL8YDzH me@vps"
     ];
     
     users.users.gaming.openssh.authorizedKeys.keys = lib.mkIf config.mine.machine.gaming-user.enable [
