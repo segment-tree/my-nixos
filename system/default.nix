@@ -11,7 +11,9 @@
     ./network
     ./apps
     ./options.nix
+    ./sops.nix
     # ./users
+    inputs.sops-nix.nixosModules.sops
     inputs.nur.modules.nixos.default
   ];
   

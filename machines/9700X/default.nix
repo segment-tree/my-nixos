@@ -12,7 +12,11 @@
   mine.machine.name = "9700X";
   mine.machine.gaming-user.enable = true;
   mine.machine.asServer.enable = true;
-  
+
+  # for builder
+  boot.binfmt.emulatedSystems = [ "aarch64-linux" ];
+  nix.settings.trusted-users = [ "@wheel" ];
+
   services.keyd.keyboards.default = {
     extraConfig = ''
       [main]

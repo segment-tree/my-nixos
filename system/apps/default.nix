@@ -10,7 +10,7 @@
     ./ssh.nix
     ./sunshine.nix
     # ./dae.nix
-    ./clash-verge.nix
+    ./sing-box.nix
   ];
 
   # programs.nix-ld.enable = true; # warning
