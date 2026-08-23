@@ -1,8 +1,10 @@
 keys:
   - &me age1zytgquw73xazfsjwee535qhtgr8hq8kqpnwqpp884lrlw459xv3syttgnw
+  - &9700x age1kck9yl4schvatudszyvpyg3uy6y4acrsavvx5a5gghkd33jnlaqq7kjqp3
 
 creation_rules:
   - path_regex: secrets(\.ya?ml)?$
     key_groups:
       - age:
           - *me
+          - *9700x
