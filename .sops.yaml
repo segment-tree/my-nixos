@@ -1,0 +1,8 @@
+keys:
+  - &me age1zytgquw73xazfsjwee535qhtgr8hq8kqpnwqpp884lrlw459xv3syttgnw
+
+creation_rules:
+  - path_regex: secrets(\.ya?ml)?$
+    key_groups:
+      - age:
+          - *me
