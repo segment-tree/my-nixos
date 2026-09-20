@@ -37,7 +37,7 @@
     # niri-session-manager.url = "github:MTeaHead/niri-session-manager";
 
     vscode-server.url = "github:nix-community/nixos-vscode-server";
-    vscode-server.inputs.nixpkgs.follows = "nixpkgs";
+    # vscode-server.inputs.nixpkgs.follows = "nixpkgs";
 
     my-rime-config = {
       url = "github:iDvel/rime-ice/2024.11.29";
