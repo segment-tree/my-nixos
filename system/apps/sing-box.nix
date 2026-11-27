@@ -9,26 +9,56 @@
 
 { config, pkgs, lib, ... }:
 
+let
+  relayNodes = [
+    { name = "hk-experimental"; port = 10111; }
+    { name = "hk-premium-1"; port = 12102; }
+    { name = "hk-premium-2"; port = 12103; }
+    { name = "jp-standard-1"; port = 11111; }
+    { name = "jp-standard-3"; port = 11118; }
+    { name = "jp-standard-6"; port = 11114; }
+    { name = "hk-standard-2"; port = 11106; }
+    { name = "hk-standard-7"; port = 11105; }
+  ];
+  relaySecret = node: field:
+    config.sops.secrets."singbox/relays/${node.name}/${field}".path;
+  anytlsOutbound = {
+    type = "anytls";
+    server = { _secret = config.sops.secrets."singbox/server".path; };
+    server_port = 443;
+    password = { _secret = config.sops.secrets."singbox/anytls-password".path; };
+    domain_resolver = "local";
+    tls = {
+      enabled = true;
+      server_name = { _secret = config.sops.secrets."singbox/server".path; };
+    };
+  };
+  laxAnyTLSOutbound = anytlsOutbound // {
+    server = "lax4837.vps.defaultvalue.dev";
+    password = { _secret = config.sops.secrets."singbox/lax4837/anytls-password".path; };
+    tls = {
+      enabled = true;
+      server_name = "lax4837.vps.defaultvalue.dev";
+    };
+  };
+in
 {
-  sops.secrets."singbox/server" = {
-    owner = "sing-box";
-    group = "sing-box";
-  };
-  sops.secrets."singbox/password" = {
-    owner = "sing-box";
-    group = "sing-box";
-  };
-  sops.secrets."singbox/anytls-password" = {
-    owner = "sing-box";
-    group = "sing-box";
-  };
-
   # 静态解析代理域名(备用):
   # 在 secrets.yaml 配置 singbox/hosts(hosts 格式, IPv4/IPv6 各一行)
-  sops.secrets."singbox/hosts" = {
+  sops.secrets = lib.genAttrs (
+    [ "singbox/server" "singbox/password" "singbox/anytls-password" "singbox/lax4837/anytls-password" "singbox/hosts" ]
+    ++ lib.concatMap (node:
+      map (field: "singbox/relays/${node.name}/${field}") [ "server" "password" "sni" ]
+    ) relayNodes
+  ) (_: {
     owner = "sing-box";
     group = "sing-box";
+  }) // {
+    # 完整原始订阅仅保存在 SOPS 中, 解密副本只允许 root 读取。
+    "singbox/flower-trojan-yaml" = { };
   };
+
+  systemd.services.sing-box.restartTriggers = [ config.sops.defaultSopsFile ];
 
   services.sing-box = {
     enable = true;
@@ -44,9 +74,15 @@
             path = [ config.sops.secrets."singbox/hosts".path ];
           }
           {
-            type = "udp";
+            type = "tcp";
             tag = "local";
             server = "223.5.5.5";
+          }
+          {
+            type = "udp";
+            tag = "gateway-dns";
+            server = "10.15.44.11";
+            bind_interface = "wlp11s0";
           }
           {
             type = "udp";
@@ -68,6 +104,11 @@
           }
         ];
         rules = [
+          {
+            domain_suffix = [ "edu.cn" ];
+            action = "route";
+            server = "gateway-dns";
+          }
           {
             action = "route";
             query_type = [ "AAAA" ];
@@ -92,7 +133,8 @@
           auto_route = true;
           strict_route = true;
           stack = "system";
-          route_exclude_address = [ "100.64.0.0/10" "fd7a:115c:a1e0::/48" ];
+          # 10.0.0.0/8 直连: 局域网/校园网回包不被 TUN 劫持
+          route_exclude_address = [ "100.64.0.0/10" "fd7a:115c:a1e0::/48" "10.0.0.0/8" "240.0.0.0/4" ];
         }
       ];
 
@@ -113,29 +155,52 @@
             server_name = { _secret = config.sops.secrets."singbox/server".path; };
           };
         }
-        {
-          type = "anytls";
+        (anytlsOutbound // {
           tag = "anytls";
-          server = { _secret = config.sops.secrets."singbox/server".path; };
-          server_port = 443;
-          password = { _secret = config.sops.secrets."singbox/anytls-password".path; };
-          domain_resolver = "local";
-          tls = {
-            enabled = true;
-            server_name = { _secret = config.sops.secrets."singbox/server".path; };
-          };
-        }
+          # 本机 -> Flower 专线 -> AnyTLS VPS。
+          detour = "relay";
+        })
+        (anytlsOutbound // {
+          tag = "anytls-direct";
+        })
+        (laxAnyTLSOutbound // {
+          tag = "anytls-lax4837";
+          detour = "relay";
+        })
+        (laxAnyTLSOutbound // {
+          tag = "anytls-lax4837-direct";
+        })
         {
           type = "selector";
           tag = "proxy";
-          outbounds = [ "hysteria2" "anytls" ];
+          outbounds = [ "hysteria2" "anytls" "anytls-direct" "anytls-lax4837" "anytls-lax4837-direct" ];
           default = "anytls";
+        }
+        {
+          type = "selector";
+          tag = "relay";
+          outbounds = map (node: "relay-${node.name}") relayNodes;
+          default = "relay-hk-experimental";
+          interrupt_exist_connections = true;
         }
         {
           type = "direct";
           tag = "direct";
         }
-      ];
+      ] ++ map (node: {
+        type = "trojan";
+        tag = "relay-${node.name}";
+        server = { _secret = relaySecret node "server"; };
+        server_port = node.port;
+        password = { _secret = relaySecret node "password"; };
+        domain_resolver = "local";
+        tls = {
+          enabled = true;
+          server_name = { _secret = relaySecret node "sni"; };
+          # 与订阅的 skip-cert-verify 保持一致。
+          insecure = true;
+        };
+      }) relayNodes;
 
       route = {
         auto_detect_interface = true;
@@ -147,6 +212,11 @@
           {
             protocol = "dns";
             action = "hijack-dns";
+          }
+          {
+            domain_suffix = [ "edu.cn" ];
+            action = "route";
+            outbound = "direct";
           }
           {
             action = "route";
@@ -166,6 +236,13 @@
         # selector 只能通过 Clash API 切换:
         #   查看: curl -s http://127.0.0.1:9090/proxies
         #   切换: curl -X PUT http://127.0.0.1:9090/proxies/proxy -d '{"name":"anytls"}'
+        #   直连: curl -X PUT http://127.0.0.1:9090/proxies/proxy -d '{"name":"anytls-direct"}'
+        #   lax4837: curl -X PUT http://127.0.0.1:9090/proxies/proxy -d '{"name":"anytls-lax4837"}'
+        #   lax4837 直连: curl -X PUT http://127.0.0.1:9090/proxies/proxy -d '{"name":"anytls-lax4837-direct"}'
+        #   专线: curl -X PUT http://127.0.0.1:9090/proxies/relay -d '{"name":"relay-jp-standard-1"}'
+        # relay: 香港实验性 1 / 香港高级 1 / 香港高级 2。
+        #        日本标准 1 / 3 / 6, 香港标准 2 / 7。
+        # hysteria2 保留原有直连方式; 目前只有 anytls 经过 relay。
         clash_api = {
           external_controller = "127.0.0.1:9090";
         };

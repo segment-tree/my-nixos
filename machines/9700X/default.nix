@@ -7,6 +7,8 @@
       # ../../system
       # ./longan-nano-usbip.nix
       ./oom-avoidance.nix
+
+      ../../system/apps/nix-store-1771.nix
     ];
   #custom settings are here:
   mine.machine.name = "9700X";
