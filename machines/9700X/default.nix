@@ -8,10 +8,10 @@
       # ./longan-nano-usbip.nix
       ./oom-avoidance.nix
 
-      ../../system/apps/nix-store-1771.nix
     ];
   #custom settings are here:
   mine.machine.name = "9700X";
+  mine.machine.store1771 = true;
   mine.machine.gaming-user.enable = true;
   mine.machine.asServer.enable = true;
 

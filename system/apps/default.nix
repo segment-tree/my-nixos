@@ -11,6 +11,8 @@
     ./sunshine.nix
     # ./dae.nix
     ./sing-box.nix
+    ./steam.nix
+    ./nix-store-1771.nix
   ];
 
   # programs.nix-ld.enable = true; # warning
