@@ -1,24 +1,14 @@
-{ config, pkgs, lib, ... }:
+{ config, osConfig, pkgs, lib, ... }:
 
 {
   home.packages = with pkgs; [
     # create a fhs environment by command `fhs`, so we can run non-nixos packages in nixos!
     (let
       base = pkgs.appimageTools.defaultFhsEnvArgs;
-      # Only this FHS launcher needs the workaround for /nix/store mode 1771.
-      # O_PATH lets bwrap open mount destination parents without read permission.
-      patchedBubblewrap = pkgs.bubblewrap.overrideAttrs (old: {
-        postPatch = (old.postPatch or "") + ''
-          substituteInPlace bubblewrap.c \
-            --replace-fail 'openat_in_root ("/newroot", "/", O_DIRECTORY)' \
-                           'openat_in_root ("/newroot", "/", O_PATH | O_DIRECTORY)' \
-            --replace-fail 'openat_in_root ("/newroot", fn, O_DIRECTORY)' \
-                           'openat_in_root ("/newroot", fn, O_PATH | O_DIRECTORY)'
-        '';
-      });
-      buildFHSEnv = pkgs.buildFHSEnv.override {
+      patchedBubblewrap = pkgs.callPackage ../../../system/pkgs/patchedBubblewrap.nix { };
+      buildFHSEnv = if osConfig.mine.machine.store1771 then pkgs.buildFHSEnv.override {
         bubblewrap = patchedBubblewrap;
-      };
+      } else pkgs.buildFHSEnv;
     in
       buildFHSEnv (base // {
       name = "fhs";

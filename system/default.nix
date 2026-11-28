@@ -40,8 +40,6 @@
     extraGroups = [];
     packages = with pkgs; [];
   };
-  programs.steam.enable = config.mine.machine.gaming-user.enable;
-
   users.users.server = lib.mkIf config.mine.machine.asServer.enable {
     isNormalUser = true;
     extraGroups = [];
@@ -85,4 +83,3 @@
   system.stateVersion = "23.05"; # Did you read the comment?
   
 }
-

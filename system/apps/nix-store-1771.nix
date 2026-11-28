@@ -1,6 +1,6 @@
-{ pkgs, ... }:
+{ config, pkgs, lib, ... }:
 
-{
+lib.mkIf config.mine.machine.store1771 {
   # 1. 利用 systemd.paths (底层为 inotify) 实时监控 /nix/store
   systemd.paths.nix-store-chmod = {
     description = "Watch /nix/store for permission resets by nix-daemon";

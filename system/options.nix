@@ -11,6 +11,11 @@
       type = types.bool;
       default = false;
     };
+    mine.machine.store1771 = mkOption {
+      type = types.bool;
+      default = false;
+      description = "Use mode 1771 for /nix/store and patched bubblewrap for FHS and Steam.";
+    };
     mine.machine.gaming-user.enable = mkOption {
       type = types.bool;
       default = false;
@@ -32,5 +37,4 @@
     };
   };
 }
-
 
